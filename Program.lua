@@ -7,7 +7,7 @@
 
 dofile "Luva/base.lua"
 
-import "Luva.Engine.OOP.Ingredients._Convertions"
+import "Luva.Engine.OOP.Ingredients._Conversions"
 import "Luva.Engine.OOP.Ingredients._Field"
 import "Luva.Engine.OOP.Ingredients.accessor"
 import "Luva.Engine.OOP.Ingredients.constructor"
