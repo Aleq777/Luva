@@ -43,14 +43,11 @@ function _LUVA.AssureType(var, requiredType, level, acceptNil, fieldName)
         return
     end
 
-    -- Not scalar
-    local k = kindof (var)
-    if k == Luva.KindsEnum["scalar_lua"] then
-        error ("fasfsa", level)
-    end
-
-    if typeof (var) ~= requiredType then
-        error ("fsasfa", level)
+    -- Luva.Type
+    if kindof (var, "scalar_lua") then
+        error ("Provided wrong type")
+    elseif typeof (var) ~= requiredType then
+        error ("Provided wrong type")
     end
 
     -- correct

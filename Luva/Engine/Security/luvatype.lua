@@ -16,15 +16,16 @@ do
     -- ---@field private __Implements nil|Luva.Interface[]
     local __luvatype
 
-    ---@alias Luva.Lang.Template Luva.Lang.Generic[]
-
     ---@class Luva.Lang.Generic
-    ---@field private __Identifier Luva.Lang.Identifier
+    -- ---@field private __Identifier Luva.Lang.Identifier
     ---@field private __Requirement fun(T: Luva.Type): boolean
     local __template
 
+    -- ---@alias Luva.Lang.Template Luva.Lang.Generic[]
+    ---@alias Luva.Lang.Template table<Luva.Lang.Identifier, Luva.Lang.Generic>
+
     ---@class Luva.TemplateClass : Luva.Lang.StrictKind
-    ---@field private __GeneratedClasses table<Luva.Type[], Luva.Type> # if it finds something here, it will use it instead of creating
+    ---@field private __GeneratedClasses table<(Luva.Type|type)[], Luva.Type> # if it finds something here, it will use it instead of creating
     ---@field private __Template Luva.Lang.Template
     ---@field private __Class Luva.Type # Class without defined generics, for TEMPLATE DUHH
     local __templatetype
@@ -34,7 +35,7 @@ end
 --- Generates a standard class from a generic class
 ---@param templateClass Luva.TemplateClass
 ---@param kind "class"|"struct"|"interface"|"singleton"
----@param filledTemplate Luva.Type[]
+---@param filledTemplate (Luva.Type|type)[]
 ---@return Luva.Type
 ---@nodiscard
 function _LUVA._GenerateFromTemplate(templateClass, kind, filledTemplate)

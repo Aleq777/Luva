@@ -19,7 +19,7 @@ as = function (var, newType)
         error ("No possible conversion exists", 2)
     end
     
-    if type (newType) == "string" and kindof (var) ~= "instance"  then
+    if type (newType) == "string" and not kindof (var, "instance") then
         -- from scalar to scalar
         if _LUVA.Utils.Has({ "function", "nil", "thread", "userdata" }--[[@as (type[])]], newType) then
             error ("No possible conversion existis", 2)

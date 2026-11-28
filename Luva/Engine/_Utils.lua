@@ -84,6 +84,21 @@ _LUVA.Utils = {
         return false
     end,
 
+    --- Does table `tab` have any value of `values` table?
+    ---@param tab table
+    ---@param values table
+    ---@return boolean
+    ---@nodiscard
+    HasAnyOf = function (tab, values)
+        for _, tabItem in pairs(tab) do
+            if _LUVA.Utils.Has(values, tabItem) then
+                return true
+            end
+        end
+
+        return false
+    end,
+
     --- Returns the keys in the `tab` table
     ---@generic T
     ---@param tab table<T, Luva.Dynamic>
@@ -91,7 +106,7 @@ _LUVA.Utils = {
     ---@nodiscard
     KeysOf = function (tab)
         local result = { }
-        
+
         for key, _ in pairs(tab) do
             table.insert(result, key)
         end
@@ -141,6 +156,7 @@ _LUVA.Utils = {
         return true
     end,
 
+    --[[
     --- Iterates through Luva.Object fields
     ---@generic T : Luva.Object
     ---@param obj T
@@ -152,6 +168,7 @@ _LUVA.Utils = {
             end
         end
     end,
+    ]]
 
     --- Checks if `expr` is Lua scalar type <br />
     ---@param expr any
@@ -193,7 +210,7 @@ _LUVA.Utils = {
             end,
 
             ["table"] = function ()
-                return kindof (expr) == "luva_type"
+                return kindof (expr, "luva_type")
             end,
 
             default = function ()

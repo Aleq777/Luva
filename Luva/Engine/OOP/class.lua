@@ -65,6 +65,7 @@ local function _TryAddStaticFields(resultClass, classBuilder)
     end)
 end
 
+--[[
 ---@param resultClass Luva.Type
 ---@param classBuilder Luva.Lang.ClassBuilder
 local function _TryAddStaticConst(resultClass, classBuilder)
@@ -72,6 +73,7 @@ local function _TryAddStaticConst(resultClass, classBuilder)
         resultClass:__AddConstant(index, content)   ---@diagnostic disable-line : invisible
     end)
 end
+]]
 
 ---@param resultClass Luva.Type
 ---@param classBuilder Luva.Lang.ClassBuilder
@@ -113,20 +115,14 @@ end
 class = function (classBuilder)
 
     ---@type Luva.Type
-    local resultClass = {   ---@diagnostic disable-line : missing-fields
-        -- __Kind = "class"
-    }
+    local resultClass = { }   ---@diagnostic disable-line : missing-fields
 
     _LUVA.SecuredObject.SecureType(resultClass, _GetClassMetatableName(classBuilder), "class")
-    -- _LUVA.SecuredObject.Secure(resultClass, _GetClassMetatable(classBuilder))
-
-    -- resultClass.__Kind = "class"  ---@diagnostic disable-line : invisible
-
 
     _TryAddStaticTemplate(resultClass, classBuilder)
     _TryAddStaticExtends(resultClass, classBuilder)
     -- _TryAddStaticImplements(resultClass, classBuilder)
-    _TryAddStaticConst(resultClass, classBuilder)
+    -- _TryAddStaticConst(resultClass, classBuilder)
     _TryAddStaticFields(resultClass, classBuilder)
 
 
