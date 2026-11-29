@@ -43,7 +43,7 @@ do
     -- ---@field private __Constants   table<Luva.Lang.Identifier, Luva.Lang.Field<any>>
     ---@field private __Fields      table<Luva.Lang.Identifier, Luva.Lang.Field<any>>
     -- ---@field private __Methods     nil|table<Luva.Lang.Identifier, function>
-    ---@field private __Accessors   nil|table<Luva.Lang.Identifier, Luva.Lang.Accessor<Luva.Object>>
+    ---@field private __Accessors   table<Luva.Lang.Identifier, Luva.Lang.Accessor<Luva.Object>>
     -- ---@field private __Generics    nil|table<Luva.Lang.Identifier, Luva.Type|nil>
     ---@field private __Type        Luva.Type
     local __securedObject
@@ -94,7 +94,7 @@ local ERR_TRIED_TO_CALL_OBJECT = "Tried to call object. Override the operator in
 ---@param index Luva.Dynamic
 ---@return any
 ---@nodiscard
-local function _secureGet(obj, index)
+local function _secureGet(obj, index, searchInParent)
     local _field = obj.__Fields[index]  ---@diagnostic disable-line : invisible
     if _field then
         ---@cast _field Luva.Lang.Field
@@ -246,7 +246,7 @@ _LUVA.SecuredObject.Metatables = {
 
         ---@param self Luva.Lang.SecuredObject
         ---@param index Luva.Dynamic
-        ---@param value Luva.Dynamic
+        ---@param value any
         __newindex = function (self, index, value)
             _secureSet(self, index, value)
         end
@@ -261,7 +261,7 @@ _LUVA.SecuredObject.Metatables = {
 
         ---@param self Luva.Type
         ---@param index Luva.Dynamic
-        ---@param value Luva.Dynamic
+        ---@param value any
         __newindex = function (self, index, value)
             _secureSet(self, index, value)
         end,
@@ -293,7 +293,7 @@ _LUVA.SecuredObject.Metatables = {
 
         ---@param self Luva.Object
         ---@param index Luva.Dynamic
-        ---@param value Luva.Dynamic
+        ---@param value any
         __newindex = function (self, index, value)
             _secureSet(self, index, value)
         end,
@@ -348,6 +348,26 @@ _LUVA.SecuredObject.Metatables = {
 }
 
 
+--- Fills the object with fields and accessors
+---@param obj Luva.Lang.SecuredObject
+---@param builder table<Luva.Lang.Identifier, any>
+_LUVA._FieldsFill = function (obj, builder)
+    local fields, accessors = obj.__Fields, obj.__Accessors ---@diagnostic disable-line : invisible
+
+    for identifier, content in pairs(builder) do
+
+        if kindof (content, "accessor") then
+            accessors[identifier] = content
+        elseif kindof (content, "field") then
+            fields[identifier] = content
+        elseif type (content) == "function" then
+            fields[identifier] = _LUVA._ParseMethod(content)
+        else
+            fields[identifier] = _LUVA._ParseField(content)
+        end
+
+    end
+end
 
 --- Secures an object
 ---@param obj table

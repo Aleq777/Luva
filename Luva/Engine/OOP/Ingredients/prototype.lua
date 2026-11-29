@@ -10,7 +10,7 @@ do
     -- ---@field public Readonlys table<Luva.Lang.Identifier, Luva.Dynamic>
     ---@field public Fields table<Luva.Lang.Identifier, Luva.Lang.Field<any>>
     -- ---@field public Methods table<Luva.Lang.Identifier, function>
-    ---@field public Accessors nil|table<Luva.Lang.Identifier, Luva.Lang.Accessor<Luva.Object>>
+    ---@field public Accessors table<Luva.Lang.Identifier, Luva.Lang.Accessor<Luva.Object>>
     local __prototype
 end
 
@@ -80,7 +80,7 @@ function _LUVA._SetupPrototype(resultClass, prototypeBuilder)
                 
             end)
         },
-        Accessors = nil,
+        Accessors = { },
     } --[[@as Luva.Lang.ClassPrototype]])
 
     local prototype = resultClass.__Prototype   ---@diagnostic disable-line : invisible

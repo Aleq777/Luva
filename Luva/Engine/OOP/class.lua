@@ -42,22 +42,14 @@ end
 
 
 
----@param classFields table<Luva.Lang.Identifier, Luva.Lang.Field<any>>
+---@param _class Luva.Type
 ---@param staticBuilder table<Luva.Lang.Identifier, any>
-local function _TryAddStaticFields(classFields, staticBuilder)
+local function _TryAddStaticFields(_class, staticBuilder)
     if not staticBuilder then
         return
     end
 
-    for identifier, content in pairs(staticBuilder) do
-        if kindof (content, "field") then
-            classFields[identifier] = content
-        elseif type (content) == "function" then
-            classFields[identifier] = _LUVA._ParseMethod(content)
-        else
-            classFields[identifier] = _LUVA._ParseField(content)
-        end
-    end
+    _LUVA._FieldsFill(_class, staticBuilder)
 end
 
 --[[
@@ -118,7 +110,7 @@ class = function (classBuilder)
     -- _TryAddStaticExtends(resultClass, classBuilder)
     -- _TryAddStaticImplements(resultClass, classBuilder)
     -- _TryAddStaticConst(resultClass, classBuilder)
-    _TryAddStaticFields(resultClass.__Fields, classBuilder.static)  ---@diagnostic disable-line : invisible
+    _TryAddStaticFields(resultClass, classBuilder.static)  ---@diagnostic disable-line : invisible
 
 
     if classBuilder.prototype then

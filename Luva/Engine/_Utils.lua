@@ -156,19 +156,18 @@ _LUVA.Utils = {
         return true
     end,
 
-    --[[
-    --- Iterates through Luva.Object fields
-    ---@generic T : Luva.Object
-    ---@param obj T
+    --- Iterates through Luva.Object
+    ---@param obj Luva.Object
     ---@param func fun(index: string, value: any)
     Entries = function (obj, func)
-        for _, propName in ipairs { "__Methods", "__Constants", "__Fields", "__Accessors" } do
-            for k, v in pairs(obj[propName]) do
-                func(k, v)
-            end
+        for identifier, _accessor in pairs(obj.__Accessors) do  ---@diagnostic disable-line : invisible
+            func(identifier, _accessor.get(obj))
+        end
+
+        for identifier, _field in pairs(obj.__Fields) do    ---@diagnostic disable-line : invisible
+            func(identifier, _field.Value)
         end
     end,
-    ]]
 
     --- Checks if `expr` is Lua scalar type <br />
     ---@param expr any

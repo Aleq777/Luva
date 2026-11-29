@@ -1,16 +1,14 @@
 
 
 Human = class {
-    static = {
-        Greet = function ()
-            print "Hii"
-        end
+    prototype = {
+
     }
 }
 
--- Human.Count = nil
--- Human.Count = 10
+local moose = Human()
 
+print(moose)
 
 
 --[[
