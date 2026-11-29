@@ -16,11 +16,9 @@ do
 end
 
 ---@param _class Luva.Type
----@param ... any[]
 ---@return Luva.Object
 ---@nodiscard
-function _LUVA._GeneralConstructor(_class, ...)
-
+function _LUVA._GeneralConstructor(_class)
     ---@type Luva.Object
     local instance = { }    ---@diagnostic disable-line : missing-fields
 
@@ -28,18 +26,21 @@ function _LUVA._GeneralConstructor(_class, ...)
 
 
     -- _LUVA.SecuredObject.Secure(instance, "InstanceBase", proto.PrototypeMetatable)
-    _LUVA.SecuredObject.SecureInstance(instance, proto.PrototypeMetatable)
+    -- _LUVA.SecuredObject.SecureInstance(instance, proto.PrototypeMetatable)
+    _LUVA.SecuredObject.SecureInstance(instance, _class)
 
-    _LUVA.Utils.SafeInjectRef(instance.__Methods, { ---@diagnostic disable-line : invisible
-    })
+    -- _LUVA.Utils.SafeInjectRef(instance.__Methods, { ---@diagnostic disable-line : invisible
+    -- })
 
-    _LUVA.Utils.SafeInjectRef(instance.__Constants, {   ---@diagnostic disable-line : invisible
+    _LUVA.Utils.SafeInjectRef(instance.__Fields, {   ---@diagnostic disable-line : invisible
         -- __Type = _LUVA._ParseConstant(_class)
         __Type = {
-            __Kind = "const",
+            __Kinds = { "field" },
             Value = _class,
-            Type = "table",
-            IsByRef = true
+            Type = Luva.Type,
+            IsByRef = true,
+            IsReadOnly = true,
+            IsNilable = nil
         } --[[@as Luva.Lang.Field]]
     })
 
@@ -52,7 +53,8 @@ function _LUVA._GeneralConstructor(_class, ...)
     -- end
 
     -- by ref
-    instance.__Methods = proto.Methods  ---@diagnostic disable-line : invisible
+    -- instance.__Methods = proto.Methods  ---@diagnostic disable-line : invisible
+
     -- by ref
     instance.__Accessors = proto.Accessors  ---@diagnostic disable-line : invisible
 

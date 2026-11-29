@@ -49,6 +49,18 @@ _LUVA._ParseField = function (defaultValue)
     return result
 end
 
+--- Parses a provided function to become a method
+---@generic T : Luva.Object
+---@param method Luva.Lang.Method<T>
+---@return Luva.Lang.Field<Luva.Lang.Method<T>>
+---@nodiscard
+_LUVA._ParseMethod = function (method)
+    local result = _LUVA._ParseField(method)
+    result.IsReadOnly = true
+
+    return result
+end
+
 
 --- Changes the field to become nilable
 ---@param _field Luva.Lang.Field<any>

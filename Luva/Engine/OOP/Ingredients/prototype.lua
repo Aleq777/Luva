@@ -9,8 +9,8 @@ do
     ---@field public PrototypeMetatable Luva.Lang.PseudoMetatable
     -- ---@field public Readonlys table<Luva.Lang.Identifier, Luva.Dynamic>
     ---@field public Fields table<Luva.Lang.Identifier, Luva.Lang.Field<any>>
-    ---@field public Methods table<Luva.Lang.Identifier, function>
-    ---@field public Accessors table<Luva.Lang.Identifier, Luva.Lang.Accessor<Luva.Object>>
+    -- ---@field public Methods table<Luva.Lang.Identifier, function>
+    ---@field public Accessors nil|table<Luva.Lang.Identifier, Luva.Lang.Accessor<Luva.Object>>
     local __prototype
 end
 
@@ -25,9 +25,8 @@ function _LUVA._SetupPrototype(resultClass, prototypeBuilder)
     rawset(resultClass, "__Prototype", {
         PrototypeMetatable = { },
         -- Readonlys = { },
-        Fields = { },
-        Methods = {
-            Equals = function (self, v)
+        Fields = {
+            Equals = _LUVA._ParseMethod(function (self, v)
                 if
                     type (v) ~= "table"
                     or not v.__Type
@@ -37,13 +36,13 @@ function _LUVA._SetupPrototype(resultClass, prototypeBuilder)
                 end
 
                 return _LUVA.Utils.IsSameByValue(self, v, true)
-            end,
+            end),
 
-            ToString = function (self)
+            ToString = _LUVA._ParseMethod(function (self)
                 local result = "Luva.Object {"
 
                 _LUVA.Utils.Entries(self, function (index, value)
-                    if kindof (value) == "field" then
+                    if kindof (value, "field") then
                         result = result .. "\n\t" .. tostring(index) .. ":\t" .. tostring(value.Value)
                     else
                         result = result .. "\n\t" .. tostring(index) .. ":\t" .. tostring(value)
@@ -53,9 +52,9 @@ function _LUVA._SetupPrototype(resultClass, prototypeBuilder)
                 result = result .. "\n}"
 
                 return result
-            end,
+            end),
 
-            Extends = function (self, t)
+            Extends = _LUVA._ParseMethod(function (self, t)
                 -- All Luva Objects do inherit Luva.Object
                 if t == Luva.Object then
                     return true
@@ -75,17 +74,13 @@ function _LUVA._SetupPrototype(resultClass, prototypeBuilder)
 
                 -- At Luva.Object, there is nothing to dig deeper
                 return false
-            end,
+            end),
 
-            -- Implements = function (self, i)
-            --     ---@type Luva.Type
-            --     local t = self.__Type   ---@diagnostic disable-line : invisible
-
-            --     return _LUVA.Utils.Has(t.__Implements, i)   ---@diagnostic disable-line : invisible
-            -- end,
-
+            Implements = _LUVA._ParseMethod(function (self, i)
+                
+            end)
         },
-        Accessors = { },
+        Accessors = nil,
     } --[[@as Luva.Lang.ClassPrototype]])
 
     local prototype = resultClass.__Prototype   ---@diagnostic disable-line : invisible
@@ -93,73 +88,17 @@ function _LUVA._SetupPrototype(resultClass, prototypeBuilder)
 
     for identifier, content in pairs(prototypeBuilder) do
         ---@cast prototype -nil
-        switch (type (content), {
-            ["table"] = function ()
-                ---@cast content table
-                local subKind = subkindof (content)
 
-                switch (subKind, {
-                    ["accessor"] = function ()
-                        ---@cast content Luva.Lang.Accessor<Luva.Object, any>
-                        prototype.Accessors[identifier] = content
-                    end,
-
-                    ["readonly"] = function ()
-                        ---@cast content Luva.Lang.Field
-                        -- prototype.Readonlys[identifier] = content
-                        prototype.Fields[identifier] = content
-                    end,
-
-                    ["ref"] = function ()
-                        ---@cast content Luva.Lang.Field
-                        prototype.Fields[identifier] = content
-                    end,
-
-                    ["maybe"] = function ()
-                        ---@cast content Luva.Lang.Field
-                        prototype.Fields[identifier] = content
-                    end,
-
-                    ["const"] = function ()
-                        error ("Constants should be defined as static or use 'maybe'!")
-                    end,
-
-                    -- Reference to the type or just a table
-                    default = function ()
-                        local isLuvaType = kindof (content) == "luva_type"
-                        ---@type Luva.MixedType, any
-                        local _t, _v
-
-                        if isLuvaType then
-                            ---@cast content Luva.Type
-                            _t = content
-                            _v = nil
-                        else
-                            ---@cast content type
-                            _t = "table"
-                            _v = content
-                        end
-
-                        prototype.Fields[identifier] = {
-                            __Kind = "field",
-                            Type     = _t,
-                            Value    = _v
-                        } --[[@as Luva.Lang.Field]]
-                    end
-                })
-
-            end,
-
-            ["function"] = function ()
-                ---@cast content function
-                prototype.Methods[identifier] = content
-            end,
-
-            default = function ()
-                -- scalar type or value
-                prototype.Fields[identifier] = _LUVA._ParseField(content)
-            end
-
-        } --[[@as Luva.Lang.MatchingBaseBuilder<type, fun()>]])
+        if kindof (content, "accessor") then
+            prototype.Accessors[identifier] = content
+        elseif kindof (content, "const_expr") then
+            error ("Constants should be defined as static or use 'maybe'!")
+        elseif kindof (content, "field") then
+            prototype.Fields[identifier] = content
+        elseif type (content) == "function" then
+            prototype.Fields[identifier] = _LUVA._ParseMethod(content --[[@as Luva.Lang.Method]])
+        else
+            prototype.Fields[identifier] = _LUVA._ParseField(content)
+        end
     end
 end

@@ -15,12 +15,13 @@ Luva.KindsEnum = {
     Instance = "instance", -- instance of a class
     Field = "field", -- Field prop
     Accessor = "accessor", -- Accessor prop
-    Generic = "generic", -- Generic prop
 
     Expression = "expr", -- Any expression that generates something
     ReadOnlyExpr = "readonly_expr", -- readonly() function outcome (becomes field)
     RefExpr = "ref_expr", -- ref() function outcome (becomes field)
     NilableExpr = "nilable_expr", -- maybe() function outcome (becomes field)
+
+    ConstExpr = "const_expr",
 
     ScalarLua = "scalar_lua" -- type()
 }
@@ -41,7 +42,7 @@ kindof = function (expr, kind)
     local t = type (expr)
 
     ---@cast expr Luva.Lang.StrictKind
-    local kinds = expr.__Kind   ---@diagnostic disable-line : invisible
+    local kinds = expr.__Kinds   ---@diagnostic disable-line : invisible
     if t == "table" and kinds then
         return _LUVA.Utils.Has(kinds, kind)
     end

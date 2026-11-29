@@ -7,6 +7,9 @@
 ---@alias Luva.Dynamic boolean|string|number|integer|table|function|metatable Not nil
 ---@alias Luva.MixedType Luva.Type|type scalar or Luva type
 
+---@generic T : Luva.Object
+---@alias Luva.Lang.Method fun(self: T, ...: any[]): any
+
 ---@alias Luva.Tag true|nil
 
 if setmetatable == nil or getmetatable == nil or dofile == nil then
