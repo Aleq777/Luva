@@ -25,12 +25,8 @@ do
     ---@class Luva.Lang.PseudoMetatable : metatable
     ---@field public _index nil|fun(self: table, index: any): any
     ---@field public _newindex nil|fun(self: table, index: any, value: any)
+    ---@field public _call nil|fun(self: table, ...: any[]): any, ...
     local __pseudo
-
-    ---@class Luva.Lang.SecuredObject : Luva.Lang.StrictKind
-    ---@field private __Type        Luva.Type
-    ---@field private __FieldValues table<Luva.Lang.Identifier, any>
-    local __securedObject
 end
 
 -- Searching for fields
@@ -56,7 +52,7 @@ local function _checkIfExistsInType(_type, identifier)
     end
 end
 
----@param obj Luva.Lang.SecuredObject
+---@param obj Luva.Object
 ---@param identifier Luva.Lang.Identifier
 local function _checkIfExistsInInstance(obj, identifier)
     for k, v in pairs(obj.__FieldValues) do  ---@diagnostic disable-line : invisible
@@ -175,7 +171,7 @@ local function _secureFieldSet(isValueNil, _field, value)
     _LUVA.AssureType(value, _field.Type, 4, _field.IsNilable)
 end
 
----@param obj Luva.Lang.SecuredObject
+---@param obj Luva.Object
 ---@param index Luva.Dynamic
 ---@param value any
 local function _secureSetInInstance(obj, index, value)
@@ -392,13 +388,6 @@ _LUVA.SecuredObject.Metatables = {
     },
 }
 
-_LUVA._FieldsFillForType = function ()
-    
-end
-
-_LUVA._FieldsFillForInstance = function ()
-    
-end
 
 
 --- Fills the class (or class prototype) with fields and accessors
