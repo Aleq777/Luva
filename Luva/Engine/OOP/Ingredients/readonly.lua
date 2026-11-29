@@ -2,11 +2,6 @@
 ---@diagnostic disable : lowercase-global
 
 --- Assign field in a custom type as a read-only. <br />
---- | difference | const | readonly |
---- | --- | --- | --- |
---- | Must assign instantly | ✅ | ❌ |
---- | Can be assigned in constructor | ❌ | ✅ |
---- | Mutable | ❌ | ❌ |
 ---@param _type Luva.MixedType Cannot be empty nor a ready-value
 ---@return Luva.Lang.Field
 ---@nodiscard
@@ -15,10 +10,7 @@ readonly = function (_type)
         error ("Readonlys can have only types as an argument, not nil nor value!", 2)
     end
 
-    local raw = _LUVA._ParseProp(_type)
-
-    raw.IsReadonly = true
-    raw.__Kind = "readonly" ---@diagnostic disable-line : invisible
-
-    return raw
+    local result = _LUVA._ParseGeneralProp(_type)
+    _LUVA._ParseAsReadOnly(result)
+    return result
 end

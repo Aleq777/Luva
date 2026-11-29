@@ -7,8 +7,7 @@
 ---@alias Luva.Dynamic boolean|string|number|integer|table|function|metatable Not nil
 ---@alias Luva.MixedType Luva.Type|type scalar or Luva type
 
----@generic T
----@alias Luva.Tag table<T, nil|true>
+---@alias Luva.Tag true|nil
 
 if setmetatable == nil or getmetatable == nil or dofile == nil then
     error ("Luva framework environmental requirements haven't met: metatables, dofile")
