@@ -22,6 +22,8 @@ do
 end
 
 
+local instanceSigns = { "prototype", "constructor", "destructor", "extends", "implements" }
+
 ---@param classBuilder Luva.Lang.ClassBuilder
 ---@return Luva.Lang.TypesMetatableNames
 ---@nodiscard
@@ -30,7 +32,7 @@ local function _GetClassMetatableName(classBuilder)
         return "TemplateClass"
     end
 
-    if classBuilder.prototype then
+    if _LUVA.Utils.HasAnyOf(_LUVA.Utils.KeysOf(classBuilder), instanceSigns) then
         return "InstanceClass"
     end
 
@@ -38,31 +40,19 @@ local function _GetClassMetatableName(classBuilder)
 end
 
 
----@param classBuilder Luva.Lang.ClassBuilder
----@param propName Luva.Lang.PropNames
----@param callback fun(index: string, content: any)
-local function _tryAddStatic(classBuilder, propName, callback)
-    local prop = classBuilder[propName]
-    if not prop then
-        return
-    end
 
-    for index, content in pairs(prop) do
-        callback(index, content)
-    end
-end
-
----@param resultClass Luva.Type
----@param classBuilder Luva.Lang.ClassBuilder
-local function _TryAddStaticFields(resultClass, classBuilder)
-    _tryAddStatic(classBuilder, "static", function (index, content)
-        if type (content) == "function" then
-            ---@cast content function
-            resultClass:__AddMethod(index, content)   ---@diagnostic disable-line : invisible
+---@param classFields table<Luva.Lang.Identifier, Luva.Lang.Field<any>>
+---@param staticBuilder table<Luva.Lang.Identifier, any>
+local function _TryAddStaticFields(classFields, staticBuilder)
+    for identifier, content in pairs(staticBuilder) do
+        if kindof (content, "field") then
+            classFields[identifier] = content
+        elseif type (content) == "function" then
+            classFields[identifier] = _LUVA._ParseMethod(content)
         else
-            resultClass:__AddField(index, content)  ---@diagnostic disable-line : invisible
+            classFields[identifier] = _LUVA._ParseField(content)
         end
-    end)
+    end
 end
 
 --[[
@@ -119,11 +109,11 @@ class = function (classBuilder)
 
     _LUVA.SecuredObject.SecureType(resultClass, _GetClassMetatableName(classBuilder), "class")
 
-    _TryAddStaticTemplate(resultClass, classBuilder)
-    _TryAddStaticExtends(resultClass, classBuilder)
+    -- _TryAddStaticTemplate(resultClass, classBuilder)
+    -- _TryAddStaticExtends(resultClass, classBuilder)
     -- _TryAddStaticImplements(resultClass, classBuilder)
     -- _TryAddStaticConst(resultClass, classBuilder)
-    _TryAddStaticFields(resultClass, classBuilder)
+    _TryAddStaticFields(resultClass.__Fields, classBuilder.static)  ---@diagnostic disable-line : invisible
 
 
     if classBuilder.prototype then
