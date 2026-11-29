@@ -91,8 +91,8 @@ function _LUVA._SetupDefaultConstructorAndMaybeCaller(constructors, defaultCalle
     end
 end
 
----@generic TInstance : Luva.Object
----@param resultClass Luva.Type<TInstance>
+
+---@param resultClass Luva.Type
 function _LUVA._SetupConstructorBase(resultClass)
     rawset(resultClass, "__Constructors", {
         DefaultConstructor = nil, ---@diagnostic disable-line : assign-type-mismatch

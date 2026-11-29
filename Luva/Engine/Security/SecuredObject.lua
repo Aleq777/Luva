@@ -33,29 +33,26 @@ do
     -- ---@field protected __AddConstant     fun(self: Luva.Lang.SecuredObject, name: Luva.Lang.Identifier, constant: Luva.Dynamic)
     ---@field protected __AddField        fun(self: Luva.Lang.SecuredObject, name: Luva.Lang.Identifier, _field: Luva.Dynamic)
     -- ---@field protected __AddMethod       fun(self: Luva.Lang.SecuredObject, name: Luva.Lang.Identifier, method: function)
-    -- ---@field protected __AddAccessor     fun(self: Luva.Lang.SecuredObject, name: Luva.Lang.Identifier, accessor: Luva.Lang.Accessor<Luva.Object>)
+     ---@field protected __AddAccessor     fun(self: Luva.Lang.SecuredObject, name: Luva.Lang.Identifier, accessor: Luva.Lang.Accessor<Luva.Object>)
     -- ---@field protected __SetConstants    fun(self: Luva.Lang.SecuredObject, constants: table<Luva.Lang.Identifier, Luva.Dynamic>)
     ---@field protected __SetFields       fun(self: Luva.Lang.SecuredObject, fields: table<Luva.Lang.Identifier, Luva.Dynamic>)
     -- ---@field protected __SetMethods      fun(self: Luva.Lang.SecuredObject, methods: table<Luva.Lang.Identifier, function>)
-    -- ---@field protected __SetAccessors    fun(self: Luva.Lang.SecuredObject, accessors: table<Luva.Lang.Identifier, Luva.Lang.Accessor<Luva.Object>>)
-    ---@field protected __SetGenerics fun(self: Luva.Lang.SecuredObject, generics: table<Luva.Lang.Identifier, Luva.Type|nil>)
+     ---@field protected __SetAccessors    fun(self: Luva.Lang.SecuredObject, accessors: table<Luva.Lang.Identifier, Luva.Lang.Accessor<Luva.Object>>)
+    -- ---@field protected __SetGenerics fun(self: Luva.Lang.SecuredObject, generics: table<Luva.Lang.Identifier, Luva.Type|nil>)
     ---@
     -- ---@field private __Constants   table<Luva.Lang.Identifier, Luva.Lang.Field<any>>
-    ---@field private __Fields      nil|table<Luva.Lang.Identifier, Luva.Lang.Field<any>>
+    ---@field private __Fields      table<Luva.Lang.Identifier, Luva.Lang.Field<any>>
     -- ---@field private __Methods     nil|table<Luva.Lang.Identifier, function>
     ---@field private __Accessors   nil|table<Luva.Lang.Identifier, Luva.Lang.Accessor<Luva.Object>>
-    ---@field private __Generics    nil|table<Luva.Lang.Identifier, Luva.Type|nil>
+    -- ---@field private __Generics    nil|table<Luva.Lang.Identifier, Luva.Type|nil>
     ---@field private __Type        Luva.Type
     local __securedObject
 end
 
 -- Searching for fields
--- 1. Constants
--- 2. Fields
--- 3. Methods
--- 4. Accessors
--- 5. Generics
--- 6. User-defined (__Metatable._index / __Metatable._newindex)
+-- 1. Fields
+-- 2. Accessors
+-- 3. User-defined (__Metatable._index / __Metatable._newindex)
 
 
 local ERR_UNDEFINED_FIELD = "Tried to access undefined field"
@@ -74,10 +71,8 @@ local ERR_TEMPLATE_NOT_ENOUGH_TYPES = "Provided types count didn't match the req
 ---@return boolean
 ---@nodiscard
 local function _doesIdentifierExist(obj, identifier)
-    for _, tableContent in pairs(obj) do
-        if type (tableContent) == "table" and tableContent[identifier] then
-            return true
-        end
+    if obj.__Fields[identifier] or obj.__Accessors[identifier] then ---@diagnostic disable-line : invisible
+        return true
     end
 
     return false
@@ -100,19 +95,15 @@ local ERR_TRIED_TO_CALL_OBJECT = "Tried to call object. Override the operator in
 ---@return any
 ---@nodiscard
 local function _secureGet(obj, index)
-    -- Are they generated
-    local _fields = obj.__Fields    ---@diagnostic disable-line : invisible
-    if _fields then
-        local _field = _fields[index]  ---@diagnostic disable-line : invisible
-        if _field then
-            ---@cast _field Luva.Lang.Field
-            local v = _field.Value
-            if v == nil and (_field.IsReadOnly or not _field.IsNilable) then
-                error ("Tried refering to an not-initialised non-nilable field", 3)
-            end
-
-            return v
+    local _field = obj.__Fields[index]  ---@diagnostic disable-line : invisible
+    if _field then
+        ---@cast _field Luva.Lang.Field
+        local v = _field.Value
+        if v == nil and (_field.IsReadOnly or not _field.IsNilable) then
+            error ("Tried refering to an not-initialised non-nilable field", 3)
         end
+
+        return v
     end
 
     local _accessors = obj.__Accessors  ---@diagnostic disable-line : invisible
@@ -129,15 +120,7 @@ local function _secureGet(obj, index)
         end
     end
 
-    local _generics = obj.__Generics    ---@diagnostic disable-line : invisible
-    if _generics then
-        local generic = _generics[index]
-
-        if generic then
-            return generic
-        end
-    end
-
+    -- operator []
     local userDef = getmetatable (obj)._index
     if userDef then
         return userDef(obj, index)
@@ -156,29 +139,26 @@ local function _secureSet(obj, index, value)
     -- elseif obj.__Methods[index] then   ---@diagnostic disable-line : invisible
     --     error (ERR_TRIED_MODIFY_METHOD, 3)
     -- elseif obj.__Generics and obj.__Generics[index] then  ---@diagnostic disable-line : invisible
-    if obj.__Generics and obj.__Generics[index] then  ---@diagnostic disable-line : invisible
-        error (ERR_TRIED_MODIFY_CONSTANT, 3)
-    end
+    -- if obj.__Generics and obj.__Generics[index] then  ---@diagnostic disable-line : invisible
+    --     error (ERR_TRIED_MODIFY_CONSTANT, 3)
+    -- end
 
     local isValueNil = value == nil
 
-    local _fields = obj.__Fields  ---@diagnostic disable-line : invisible
-    if _fields then
-        ---@type Luva.Lang.Field
-        local field = _fields[index]
+    ---@type Luva.Lang.Field
+    local field = obj.__Fields[index]   ---@diagnostic disable-line : invisible
 
-        if field then
-            if isValueNil and not field.IsNilable then
-                error (ERR_ASSIGNED_NIL)
-            elseif field.IsReadOnly and field.Value ~= nil then
-                error (ERR_TRIED_MODIFY_CONSTANT)
-            end
-
-            _LUVA.AssureType(value, field.Type, 4, field.IsNilable)
-
-            field.Value = value
-            return
+    if field then
+        if isValueNil and not field.IsNilable then
+            error (ERR_ASSIGNED_NIL)
+        elseif field.IsReadOnly and field.Value ~= nil then
+            error (ERR_TRIED_MODIFY_CONSTANT)
         end
+
+        _LUVA.AssureType(value, field.Type, 4, field.IsNilable)
+
+        field.Value = value
+        return
     end
 
     local _accessors = obj.__Accessors  ---@diagnostic disable-line : invisible
@@ -196,7 +176,7 @@ local function _secureSet(obj, index, value)
         end
     end
 
-    -- local userDef = obj.__Metatable._newindex  ---@diagnostic disable-line : invisible
+    -- operator =
     local userDef = getmetatable (obj)._newindex
     if userDef then
         userDef(obj, index, value)
@@ -210,6 +190,7 @@ end
 _LUVA.SecuredObject.Metatables = {
     -- rebuild this
     TemplateClass = {
+        --[[
         ---@param self Luva.TemplateClass
         ---@param index Luva.Type|Luva.Type[]
         ---@return Luva.Type
@@ -252,6 +233,7 @@ _LUVA.SecuredObject.Metatables = {
 
             return generatedClass
         end
+        ]]
     },
 
     StaticClass = {
@@ -328,6 +310,7 @@ _LUVA.SecuredObject.Metatables = {
         ---@return Luva.Object|any ...
         __call = function (self, ...)
             local userDefined = getmetatable (self)._call   ---@diagnostic disable-line : invisible
+            ---@cast userDefined function|nil
             if userDefined then
                 return userDefined(self, ...)
             end
@@ -374,21 +357,21 @@ _LUVA.SecuredObject.Metatables = {
 function _LUVA.SecuredObject.Secure(obj, metatable, kinds, _type)
 
     _LUVA.Utils.SafeInjectRef(obj, {
-        __Kind = kinds, -- default
+        __Kinds = kinds, -- default
         __Type = _type,
         -- __Metatable = metatable,
         -- __Constants = { },
         __Fields = { }, -- any field type + methods
         -- __Methods = { },
-        -- __Accessors = { },
-        __Generics = { },
-        __SetGenerics = function (self, generics)
-            self.__Generics = generics  ---@diagnostic disable-line : invisible
-        end,
-
-        -- __SetAccessors = function (self, accessors)
-        --     self.__Accessors = accessors    ---@diagnostic disable-line : invisible
+        __Accessors = { },
+        -- __Generics = { },
+        -- __SetGenerics = function (self, generics)
+        --     self.__Generics = generics  ---@diagnostic disable-line : invisible
         -- end,
+
+        __SetAccessors = function (self, accessors)
+            self.__Accessors = accessors    ---@diagnostic disable-line : invisible
+        end,
 
         -- __SetConstants = function (self, constants)
         --     self.__Constants = constants    ---@diagnostic disable-line : invisible
@@ -402,10 +385,10 @@ function _LUVA.SecuredObject.Secure(obj, metatable, kinds, _type)
         --     self.__Methods = methods    ---@diagnostic disable-line : invisible
         -- end,
 
-        -- __AddAccessor = function (self, name, accessor)
-        --     _checkIfNew(self, name)
-        --     self.__Accessors[name] = accessor   ---@diagnostic disable-line : invisible
-        -- end,
+        __AddAccessor = function (self, name, accessor)
+            _checkIfNew(self, name)
+            self.__Accessors[name] = accessor   ---@diagnostic disable-line : invisible
+        end,
 
         -- __AddConstant = function (self, name, constant)
         --     _checkIfNew(self, name)
@@ -434,7 +417,7 @@ end
 -- ---@param prototypeMetatable metatable
 function _LUVA.SecuredObject.SecureInstance(instance, _class --[[prototypeMetatable]])
     if _class == Luva.Type then
-        error ("Tried to secure an object (instance) with Luva.Type. Change the type or use 'SecureType' function!", 2)
+        error ("Tried to secure an instance with Luva.Type. Change the type or use 'SecureType' function!", 2)
     end
 
     -- _LUVA.SecuredObject.Secure(instance, prototypeMetatable, "instance")
@@ -449,8 +432,11 @@ end
 --- Secures a type
 ---@param obj table
 ---@param metatableName "StaticClass"|"InstanceClass"|"TemplateClass"
----@param kind "class"|"struct"|"record"|"singleton"|"interface"
+---@param kind "class"|"struct"|"record"|"singleton"|"interface"|"static_class"
 function _LUVA.SecuredObject.SecureType(obj, metatableName, kind)
+    if (metatableName == "StaticClass" and kind ~= "static_class") or (kind == "static_class" and metatableName ~= "StaticClass") then
+        error ("Type to-be-secured needs to have correct kind! Provided 2 separate kinds: (not)class nor (not)static_class")
+    end
     _LUVA.SecuredObject.Secure(
         obj,
         _LUVA.SecuredObject.Metatables[metatableName],

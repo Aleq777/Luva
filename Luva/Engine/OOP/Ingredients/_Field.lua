@@ -4,7 +4,7 @@
 do
     ---@generic T
     ---@class Luva.Lang.Field : Luva.Lang.StrictKind
-    ---@field public Type Luva.Type|string
+    ---@field public Type Luva.MixedType
     ---@field public Value T|nil Default or current value (depends on context). Nil value depends on: is initialised, .IsNilable
     ---@field public IsNilable boolean|nil Can Value be nil?
     ---@field public IsByRef boolean|nil Should Luva copy and access this as an reference? (defaultly, Luva uses values)

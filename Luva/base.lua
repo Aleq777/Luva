@@ -5,6 +5,7 @@
 ---@alias Luva.Lang.Identifier string Name for fields etc
 
 ---@alias Luva.Dynamic boolean|string|number|integer|table|function|metatable Not nil
+---@alias Luva.MixedType Luva.Type|type scalar or Luva type
 
 ---@generic T
 ---@alias Luva.Tag table<T, nil|true>

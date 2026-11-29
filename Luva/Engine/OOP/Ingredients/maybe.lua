@@ -3,7 +3,7 @@
 
 
 --- Lets you create a field that can be `nil`
----@param _type type|Luva.Type Cannot be empty nor a ready-value
+---@param _type Luva.MixedType Cannot be empty nor a ready-value
 ---@return Luva.Lang.Field
 ---@nodiscard
 maybe = function (_type)

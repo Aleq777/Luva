@@ -4,9 +4,10 @@
 
 
 --- Returns the reference to the
---- type of `expr` or just string for scalar Lua types.
+--- type of `expr` or just string for scalar Lua types. <br />
 ---@param expr any
----@return Luva.Type|type type # In case of scalars, returns `table`, `string` or special reference representations
+---@return Luva.MixedType type # In case of scalars, returns the string of type
+---@see type
 ---@nodiscard
 typeof = function (expr)
     local t = type (expr)

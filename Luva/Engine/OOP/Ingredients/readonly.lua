@@ -7,7 +7,7 @@
 --- | Must assign instantly | ✅ | ❌ |
 --- | Can be assigned in constructor | ❌ | ✅ |
 --- | Mutable | ❌ | ❌ |
----@param _type type|Luva.Type Cannot be empty nor a ready-value
+---@param _type Luva.MixedType Cannot be empty nor a ready-value
 ---@return Luva.Lang.Field
 ---@nodiscard
 readonly = function (_type)

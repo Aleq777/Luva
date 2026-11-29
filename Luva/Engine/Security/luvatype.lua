@@ -7,25 +7,25 @@
 do
     ---@class Luva.Type : Luva.Lang.SecuredObject
     ---@field private __TemplateClass Luva.TemplateClass|nil # Refer to the template (List<int> refers to generic List)
-    ---@field private __GenericTypes table<Luva.Lang.Identifier, Luva.Type> # "T" -> Luva.Type
+    ---@field private __GenericTypes table<Luva.Lang.Identifier, Luva.MixedType> # "T" -> Luva.Type|type
     ---@field private __Prototype Luva.Lang.ClassPrototype|nil
     ---@field private __Constructors Luva.Lang.ClassConstructors|nil
     ---@field private __Destructor nil|fun(self: Luva.Object)
     ---@field private __Extends Luva.Type
-    ---@field private __Conversions nil|table<Luva.Type|type, fun(instance: Luva.Object): Luva.Object>
+    ---@field private __Conversions nil|table<Luva.MixedType, fun(instance: Luva.Object): Luva.Object>
     -- ---@field private __Implements nil|Luva.Interface[]
     local __luvatype
 
     ---@class Luva.Lang.Generic
     -- ---@field private __Identifier Luva.Lang.Identifier
-    ---@field private __Requirement fun(T: Luva.Type): boolean
+    ---@field private __Requirement fun(T: Luva.MixedType): boolean
     local __template
 
     -- ---@alias Luva.Lang.Template Luva.Lang.Generic[]
     ---@alias Luva.Lang.Template table<Luva.Lang.Identifier, Luva.Lang.Generic>
 
     ---@class Luva.TemplateClass : Luva.Lang.StrictKind
-    ---@field private __GeneratedClasses table<(Luva.Type|type)[], Luva.Type> # if it finds something here, it will use it instead of creating
+    ---@field private __GeneratedClasses table<Luva.MixedType[], Luva.Type> # if it finds something here, it will use it instead of creating
     ---@field private __Template Luva.Lang.Template
     ---@field private __Class Luva.Type # Class without defined generics, for TEMPLATE DUHH
     local __templatetype
@@ -35,12 +35,12 @@ end
 --- Generates a standard class from a generic class
 ---@param templateClass Luva.TemplateClass
 ---@param kind "class"|"struct"|"interface"|"singleton"
----@param filledTemplate (Luva.Type|type)[]
+---@param filledTemplate Luva.MixedType[]
 ---@return Luva.Type
 ---@nodiscard
 function _LUVA._GenerateFromTemplate(templateClass, kind, filledTemplate)
 
-    ---@type table<Luva.Lang.Identifier, Luva.Type>
+    ---@type table<Luva.Lang.Identifier, Luva.MixedType>
     local genericTypes = { }
     for index, generic in ipairs(templateClass.__Template) do  ---@diagnostic disable-line : invisible
         genericTypes[generic.__Identifier] = filledTemplate[index]  ---@diagnostic disable-line : invisible

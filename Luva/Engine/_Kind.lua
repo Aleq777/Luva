@@ -10,6 +10,8 @@ Luva.KindsEnum = {
     Interface = "interface",
     Singleton = "singleton",
 
+    StaticClass = "static_class", -- class without a prototype, constructor, destructor, operators and conversions
+
     Instance = "instance", -- instance of a class
     Field = "field", -- Field prop
     Accessor = "accessor", -- Accessor prop
@@ -25,7 +27,7 @@ Luva.KindsEnum = {
 
 do
     ---@class Luva.Lang.StrictKind
-    ---@field private __Kind Luva.Kinds[]
+    ---@field private __Kinds Luva.Kinds[]
     local __strictKind
 end
 

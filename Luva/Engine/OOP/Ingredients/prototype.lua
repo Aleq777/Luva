@@ -18,8 +18,7 @@ end
 
 
 
----@generic TInstance : Luva.Object
----@param resultClass Luva.Type<TInstance>
+---@param resultClass Luva.Type
 ---@param prototypeBuilder Luva.Lang.PrototypeBuilder
 function _LUVA._SetupPrototype(resultClass, prototypeBuilder)
 
@@ -128,7 +127,7 @@ function _LUVA._SetupPrototype(resultClass, prototypeBuilder)
                     -- Reference to the type or just a table
                     default = function ()
                         local isLuvaType = kindof (content) == "luva_type"
-                        ---@type (Luva.Type|type), (any)
+                        ---@type Luva.MixedType, any
                         local _t, _v
 
                         if isLuvaType then
