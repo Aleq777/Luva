@@ -69,6 +69,7 @@ _LUVA._ParseAsNilable = function (_field)
         error ("Field cannot be nilable and read-only at once!")
     end
 
+    table.insert(_field.__Kinds, "nilable_expr")    ---@diagnostic disable-line : invisible
     _field.IsNilable = true
 end
 
@@ -79,11 +80,13 @@ _LUVA._ParseAsReadOnly = function (_field)
         error ("Field cannot be nilable and read-only at once!")
     end
 
+    table.insert(_field.__Kinds, "readonly_expr")   ---@diagnostic disable-line : invisible
     _field.IsReadOnly = true
 end
 
 --- Changes the field to become reference
 ---@param _field Luva.Lang.Field<any>
 _LUVA._ParseAsRef = function (_field)
+    table.insert(_field.__Kinds, "ref_expr")    ---@diagnostic disable-line : invisible
     _field.IsByRef = true
 end

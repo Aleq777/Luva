@@ -5,7 +5,9 @@
 
 
 do
-    ---@class Luva.Type : Luva.Lang.SecuredObject
+    ---@class Luva.Type : Luva.Lang.StrictKind
+    ---@field private __Fields table<Luva.Lang.Identifier, Luva.Lang.Field<any>> Static fields
+    ---@field private __Accessors table<Luva.Lang.Identifier, Luva.Lang.Accessor<any>> Static accessors
     ---@field private __TemplateClass Luva.TemplateClass|nil # Refer to the template (List<int> refers to generic List)
     ---@field private __GenericTypes table<Luva.Lang.Identifier, Luva.MixedType> # "T" -> Luva.Type|type
     ---@field private __Prototype Luva.Lang.ClassPrototype|nil
@@ -17,11 +19,9 @@ do
     local __luvatype
 
     ---@class Luva.Lang.Generic
-    -- ---@field private __Identifier Luva.Lang.Identifier
     ---@field private __Requirement fun(T: Luva.MixedType): boolean
     local __template
 
-    -- ---@alias Luva.Lang.Template Luva.Lang.Generic[]
     ---@alias Luva.Lang.Template table<Luva.Lang.Identifier, Luva.Lang.Generic>
 
     ---@class Luva.TemplateClass : Luva.Lang.StrictKind
@@ -39,7 +39,7 @@ end
 ---@return Luva.Type
 ---@nodiscard
 function _LUVA._GenerateFromTemplate(templateClass, kind, filledTemplate)
-
+    --[[
     ---@type table<Luva.Lang.Identifier, Luva.MixedType>
     local genericTypes = { }
     for index, generic in ipairs(templateClass.__Template) do  ---@diagnostic disable-line : invisible
@@ -80,5 +80,7 @@ function _LUVA._GenerateFromTemplate(templateClass, kind, filledTemplate)
     _LUVA.SecuredObject.SecureType(result, classType, kind)
 
     return result
+    ]]
+    return {}
 end
 

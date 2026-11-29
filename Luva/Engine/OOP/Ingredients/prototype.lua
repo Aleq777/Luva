@@ -6,11 +6,11 @@
 
 do
     ---@class Luva.Lang.ClassPrototype
-    ---@field public PrototypeMetatable Luva.Lang.PseudoMetatable
+    ---@field public __PrototypeMetatable Luva.Lang.PseudoMetatable
     -- ---@field public Readonlys table<Luva.Lang.Identifier, Luva.Dynamic>
-    ---@field public Fields table<Luva.Lang.Identifier, Luva.Lang.Field<any>>
+    ---@field public __Fields table<Luva.Lang.Identifier, Luva.Lang.Field<any>>
     -- ---@field public Methods table<Luva.Lang.Identifier, function>
-    ---@field public Accessors table<Luva.Lang.Identifier, Luva.Lang.Accessor<Luva.Object>>
+    ---@field public __Accessors table<Luva.Lang.Identifier, Luva.Lang.Accessor<Luva.Object>>
     local __prototype
 end
 
@@ -23,9 +23,9 @@ end
 function _LUVA._SetupPrototype(resultClass, prototypeBuilder)
 
     rawset(resultClass, "__Prototype", {
-        PrototypeMetatable = { },
+        __PrototypeMetatable = { },
         -- Readonlys = { },
-        Fields = {
+        __Fields = {
             Equals = _LUVA._ParseMethod(function (self, v)
                 if
                     type (v) ~= "table"
@@ -80,25 +80,27 @@ function _LUVA._SetupPrototype(resultClass, prototypeBuilder)
                 
             end)
         },
-        Accessors = { },
+        __Accessors = { },
     } --[[@as Luva.Lang.ClassPrototype]])
 
+    ---@type Luva.Lang.ClassPrototype
     local prototype = resultClass.__Prototype   ---@diagnostic disable-line : invisible
-    prototype.PrototypeMetatable = _LUVA.Utils.Copy(_LUVA.SecuredObject.Metatables.InstanceBase)
+    prototype.__PrototypeMetatable = _LUVA.Utils.Copy(_LUVA.SecuredObject.Metatables.InstanceBase)
+
+    local _fields, _accessors = prototype.__Fields, prototype.__Accessors
 
     for identifier, content in pairs(prototypeBuilder) do
-        ---@cast prototype -nil
 
         if kindof (content, "accessor") then
-            prototype.Accessors[identifier] = content
+            _accessors[identifier] = content
         elseif kindof (content, "const_expr") then
             error ("Constants should be defined as static or use 'maybe'!")
         elseif kindof (content, "field") then
-            prototype.Fields[identifier] = content
+            _fields[identifier] = content
         elseif type (content) == "function" then
-            prototype.Fields[identifier] = _LUVA._ParseMethod(content --[[@as Luva.Lang.Method]])
+            _fields[identifier] = _LUVA._ParseMethod(content --[[@as Luva.Lang.Method]])
         else
-            prototype.Fields[identifier] = _LUVA._ParseField(content)
+            _fields[identifier] = _LUVA._ParseField(content)
         end
     end
 end
