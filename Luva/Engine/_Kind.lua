@@ -42,8 +42,8 @@ kindof = function (expr, kind)
     local t = type (expr)
 
     ---@cast expr Luva.Lang.StrictKind
-    local kinds = expr.__Kinds   ---@diagnostic disable-line : invisible
-    if t == "table" and kinds then
+    if t == "table" and expr.__Kinds then   ---@diagnostic disable-line : invisible
+        local kinds = expr.__Kinds   ---@diagnostic disable-line : invisible
         return _LUVA.Utils.Has(kinds, kind)
     end
 

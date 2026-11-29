@@ -1,6 +1,20 @@
 
 
 Human = class {
+    static = {
+        Greet = function ()
+            print "Hii"
+        end
+    }
+}
+
+-- Human.Count = nil
+-- Human.Count = 10
+
+
+
+--[[
+Human = class {
     prototype = {
         _Parent = maybe("table"),
         Parent = accessor {
@@ -83,4 +97,4 @@ moose {
 -- moose.RealName = ""
 
 -- print(moose + aleq)
-
+]]

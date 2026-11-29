@@ -12,6 +12,6 @@ maybe = function (_type)
     end
 
     local result = _LUVA._ParseGeneralProp(_type)
-    _LUVA._ParseAsNilable(_type)
+    _LUVA._ParseAsNilable(result)
     return result
 end

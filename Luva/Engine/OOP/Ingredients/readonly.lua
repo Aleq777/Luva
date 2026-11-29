@@ -6,7 +6,7 @@
 ---@return Luva.Lang.Field
 ---@nodiscard
 readonly = function (_type)
-    if _LUVA.Utils.IsInstance(_type) then
+    if not _LUVA.Utils.IsType(_type) then
         error ("Readonlys can have only types as an argument, not nil nor value!", 2)
     end
 

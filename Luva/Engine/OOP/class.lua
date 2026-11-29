@@ -26,17 +26,18 @@ local instanceSigns = { "prototype", "constructor", "destructor", "extends", "im
 
 ---@param classBuilder Luva.Lang.ClassBuilder
 ---@return Luva.Lang.TypesMetatableNames
+---@return Luva.Kinds
 ---@nodiscard
 local function _GetClassMetatableName(classBuilder)
     if classBuilder.template then
-        return "TemplateClass"
+        return "TemplateClass", "class"
     end
 
     if _LUVA.Utils.HasAnyOf(_LUVA.Utils.KeysOf(classBuilder), instanceSigns) then
-        return "InstanceClass"
+        return "InstanceClass", "class"
     end
 
-    return "StaticClass"
+    return "StaticClass", "static_class"
 end
 
 
@@ -44,6 +45,10 @@ end
 ---@param classFields table<Luva.Lang.Identifier, Luva.Lang.Field<any>>
 ---@param staticBuilder table<Luva.Lang.Identifier, any>
 local function _TryAddStaticFields(classFields, staticBuilder)
+    if not staticBuilder then
+        return
+    end
+
     for identifier, content in pairs(staticBuilder) do
         if kindof (content, "field") then
             classFields[identifier] = content
@@ -107,7 +112,7 @@ class = function (classBuilder)
     ---@type Luva.Type
     local resultClass = { }   ---@diagnostic disable-line : missing-fields
 
-    _LUVA.SecuredObject.SecureType(resultClass, _GetClassMetatableName(classBuilder), "class")
+    _LUVA.SecuredObject.SecureType(resultClass, _GetClassMetatableName(classBuilder))
 
     -- _TryAddStaticTemplate(resultClass, classBuilder)
     -- _TryAddStaticExtends(resultClass, classBuilder)
