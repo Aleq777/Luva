@@ -1,4 +1,5 @@
 
+_LUVA.OOP = { }
 
 --- Fills the class/prototype with fields and accessors
 ---@overload fun()
@@ -83,7 +84,7 @@ function _LUVA.OOP.CreateTypeBase(metatableName, builder)
 
     local static = builder.static
     if static then
-        _LUVA._FieldsFill(resultType, static)
+        _LUVA.OOP.FieldsFill(resultType, static)
     end
 
     setmetatable(resultType, _LUVA.OOP.Metatables[metatableName])

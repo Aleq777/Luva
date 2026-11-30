@@ -1,15 +1,14 @@
 
 
 Human = class {
-    prototype = {
-
+    static = {
+        Count = 10
     }
 }
 
-local moose = Human()
+-- Human.Count = 15
 
-print(moose)
-
+print(Human.Count)
 
 --[[
 Human = class {

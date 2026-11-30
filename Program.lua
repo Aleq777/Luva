@@ -18,10 +18,11 @@ import "Luva.Engine.OOP.Ingredients.prototype"
 import "Luva.Engine.OOP.Ingredients.readonly"
 import "Luva.Engine.OOP.Ingredients.template"
 
+import "Luva.Engine.OOP._TypeBase"
 import "Luva.Engine.OOP.class"
-import "Luva.Engine.OOP._LuvaType"
-
-import "Luva.Engine.Security.SecuredObject"
+import "Luva.Engine.OOP.LuvaStaticType"
+import "Luva.Engine.OOP.LuvaType"
+import "Luva.Engine.OOP.LuvaTemplateType"
 
 import "Luva.Engine._Kind"
 import "Luva.Engine._Utils"

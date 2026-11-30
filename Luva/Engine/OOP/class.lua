@@ -14,9 +14,8 @@ do
     ---@field public constructor fun(setPrototype: fun(obj: TInstance), ...: any[])|nil
     ---@field public destructor nil|fun(self: TInstance)
     ---@field public static table<string, Luva.Dynamic>|nil
-    ---@field public const table<string, Luva.Dynamic>|nil
-    ---@field public template fun(...: Luva.MixedType)|nil
     ---@field public extends Luva.Type|nil
+    -- ---@field public template fun(...: Luva.MixedType)|nil
     -- ---@field public implements Luva.Interface[]|nil
     local __classBuilder
 end
