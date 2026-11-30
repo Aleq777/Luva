@@ -3,8 +3,8 @@
 do
     
     ---@class Luva.StaticType : Luva.Lang.StrictKind
-    ---@field protected __StaticFields table<Luva.Lang.Identifier, Luva.Lang.Field<any>>
-    ---@field protected __StaticAccessors table<Luva.Lang.Identifier, Luva.Lang.Accessor<any>>
+    ---@field protected __Fields table<Luva.Lang.Identifier, Luva.Lang.Field<any>>
+    ---@field protected __Accessors table<Luva.Lang.Identifier, Luva.Lang.Accessor<any>>
     local __staticClass
 end
 
@@ -181,9 +181,13 @@ _LUVA.OOP.Metatables.InstanceClass = {
 
 
 --- Creates a static type
+---@param builder Luva.Lang.ClassBuilder
 ---@return Luva.StaticType
 ---@nodiscard
-function _LUVA.OOP.CreateStaticType()
+function _LUVA.OOP.CreateStaticType(builder)
+
+    local resultType = _LUVA.OOP.CreateTypeBase("StaticClass", builder)
+
     ---@type Luva.StaticType
     local resultType = {
         __Kinds = { "static_class" },
@@ -291,25 +295,3 @@ end
 
 
 
---- Fills the class (or class prototype) with fields and accessors
----@param prototype Luva.Type|Luva.Lang.ClassPrototype
----@param builder table<Luva.Lang.Identifier, any>
----@param fieldsTableName "__Fields"|"Fields"
----@param accessorsTableName "__Accessors"|"Accessors"
-_LUVA._FieldsFill = function (prototype, builder, fieldsTableName, accessorsTableName)
-    local fields, accessors = prototype[fieldsTableName], prototype[accessorsTableName] ---@diagnostic disable-line : invisible
-
-    for identifier, content in pairs(builder) do
-
-        if kindof (content, "accessor") then
-            accessors[identifier] = content
-        elseif kindof (content, "field") then
-            fields[identifier] = content
-        elseif type (content) == "function" then
-            fields[identifier] = _LUVA._ParseMethod(content)
-        else
-            fields[identifier] = _LUVA._ParseField(content)
-        end
-
-    end
-end

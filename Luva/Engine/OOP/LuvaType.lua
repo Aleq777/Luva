@@ -191,19 +191,42 @@ _LUVA.OOP.InstanceBase = {
 }
 
 
---- Modifies a static class to become an instance class
----@param _class Luva.StaticType becomes `Luva.Type`
+--- Creates an instance type
 ---@param kind "class"|"struct"|"record"|"interface"|"singleton"
-function _LUVA.OOP.ParseToType(_class, kind)
-    setmetatable(_class, nil)
-    setmetatable(_class, _LUVA.OOP.Metatables.InstanceClass)
-    _class.__Kinds = { "luva_type", kind }  ---@diagnostic disable-line : invisible
-
-    _LUVA.Utils.SafeInjectRef(_class, { ---@diagnostic disable-line : missing-fields
+---@param classBuilder Luva.Lang.ClassBuilder
+---@return Luva.Type
+---@nodiscard
+function _LUVA.OOP.CreateType(kind, classBuilder)
+    local resultClass = _LUVA.OOP.CreateTypeBase("InstanceClass", classBuilder)
+    _LUVA.Utils.SafeInjectRef(resultClass.__Kinds, { "luva_type", kind })
+    _LUVA.Utils.SafeInjectRef(resultClass, {
         __Prototype = { },
         __Constructors = { },
         __Destructor = function (self) end,
         __Conversions = { },
-        __Extends = Luva.Object,
-    }--[[@as Luva.Type]])
+        __Extends = Luva.Object
+    })
+    ---@cast resultClass Luva.Type
+    
+    _LUVA._SetupPrototype(resultClass, classBuilder.prototype)
+
+    _LUVA._SetupConstructorBase(resultClass)
+
+    local constructors = resultClass.__Constructors ---@diagnostic disable-line : invisible
+
+    _LUVA._SetupDefaultConstructorAndMaybeCaller(constructors, classBuilder.default)
+
+    local customConstr = classBuilder.constructor
+    if customConstr then
+        _LUVA._SetupConstructor(constructors, customConstr)
+    end
+
+    _LUVA._SetupDestructor(resultClass, classBuilder.destructor)
+
+    _LUVA._SetupConversions(resultClass, classBuilder)
+
+
+    return resultClass
 end
+
+

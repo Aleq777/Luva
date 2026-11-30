@@ -24,111 +24,19 @@ end
 
 local instanceSigns = { "prototype", "constructor", "destructor", "extends", "implements" }
 
----@param classBuilder Luva.Lang.ClassBuilder
----@return Luva.Lang.TypesMetatableNames
----@return Luva.Kinds
----@nodiscard
-local function _GetClassMetatableName(classBuilder)
-    if classBuilder.template then
-        return "TemplateClass", "class"
-    end
-
-    if _LUVA.Utils.HasAnyOf(_LUVA.Utils.KeysOf(classBuilder), instanceSigns) then
-        return "InstanceClass", "class"
-    end
-
-    return "StaticClass", "static_class"
-end
-
-
-
----@param _class Luva.Type
----@param staticBuilder table<Luva.Lang.Identifier, any>
-local function _TryAddStaticFields(_class, staticBuilder)
-    if not staticBuilder then
-        return
-    end
-
-    _LUVA._FieldsFill(_class, staticBuilder)
-end
-
---[[
----@param resultClass Luva.Type
----@param classBuilder Luva.Lang.ClassBuilder
-local function _TryAddStaticConst(resultClass, classBuilder)
-    _tryAddStatic(classBuilder, "const", function (index, content)
-        resultClass:__AddConstant(index, content)   ---@diagnostic disable-line : invisible
-    end)
-end
-]]
-
----@param resultClass Luva.Type
----@param classBuilder Luva.Lang.ClassBuilder
-local function _TryAddStaticTemplate(resultClass, classBuilder)
-    local template = classBuilder.template
-    if not template then
-        return
-    end
-
-    _LUVA._ImplementTemplate(resultClass, classBuilder, template)
-end
-
----@param resultClass Luva.Type
----@param classBuilder Luva.Lang.ClassBuilder
-local function _TryAddStaticExtends(resultClass, classBuilder)
-    if not classBuilder.extends then
-        classBuilder.extends = Luva.Object
-    end
-
-    -- handle extend
-end
---[[
----@param resultClass Luva.Type
----@param classBuilder Luva.Lang.ClassBuilder
-local function _TryAddStaticImplements(resultClass, classBuilder)
-    if not classBuilder.implements then
-        return
-    end
-
-    -- handle implements
-end
-]]
 
 
 --- Creates a class
 ---@param classBuilder Luva.Lang.ClassBuilder
----@return Luva.Type
+---@return Luva.Type|Luva.StaticType
 ---@nodiscard
 class = function (classBuilder)
+    local resultClass
 
-    ---@type Luva.Type
-    local resultClass = { }   ---@diagnostic disable-line : missing-fields
-
-    _LUVA.SecuredObject.SecureType(resultClass, _GetClassMetatableName(classBuilder))
-
-    -- _TryAddStaticTemplate(resultClass, classBuilder)
-    -- _TryAddStaticExtends(resultClass, classBuilder)
-    -- _TryAddStaticImplements(resultClass, classBuilder)
-    -- _TryAddStaticConst(resultClass, classBuilder)
-    _TryAddStaticFields(resultClass, classBuilder.static)  ---@diagnostic disable-line : invisible
-
-
-    if classBuilder.prototype then
-        _LUVA._SetupPrototype(resultClass, classBuilder.prototype)
-
-        _LUVA._SetupConstructorBase(resultClass)
-
-        local constructors = resultClass.__Constructors ---@diagnostic disable-line : invisible
-
-        _LUVA._SetupDefaultConstructorAndMaybeCaller(constructors, classBuilder.default)
-
-        if classBuilder.constructor then
-            _LUVA._SetupConstructor(constructors, classBuilder.constructor)
-        end
-
-        _LUVA._SetupDestructor(resultClass, classBuilder.destructor)
-
-        _LUVA._SetupConversions(resultClass, classBuilder)
+    if _LUVA.Utils.HasAnyOf(_LUVA.Utils.KeysOf(classBuilder), instanceSigns) then
+        resultClass = _LUVA.OOP.CreateType("class", classBuilder)
+    else
+        resultClass = _LUVA.OOP.CreateStaticType(classBuilder)
     end
 
     return resultClass
