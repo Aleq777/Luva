@@ -100,7 +100,7 @@ local function _secureGetFromType(_type, index)
         ---@cast _field Luva.Lang.Field
         local v = _field.Value
 
-        _checkIsGetLegal(_field, v)
+        _LUVA.OOP.CheckIsGetLegal(_field, v)
 
         return v
     end
@@ -108,10 +108,10 @@ local function _secureGetFromType(_type, index)
     ---@type Luva.Lang.Accessor
     local _accessor = _type.__Accessors[index]   ---@diagnostic disable-line : invisible
     if _accessor then
-        return _runAccessorGeneral(_accessor, _type, "get")
+        return _LUVA.OOP.RunAccessorGeneral(_accessor, _type, "get")
     end
 
-    _undefinedField(index)
+    _LUVA.OOP.UndefinedField(index)
 end
 
 
@@ -126,7 +126,7 @@ local function _secureSetInType(_type, index, value)
     local _field = _type.__Fields[index]   ---@diagnostic disable-line : invisible
 
     if _field then
-        _secureFieldSet(isValueNil, _field, value)
+        _LUVA.OOP.SecureFieldSet(isValueNil, _field, value)
 
         _field.Value = value
         return
@@ -134,11 +134,11 @@ local function _secureSetInType(_type, index, value)
 
     local _accessor = _type.__Accessors[index]   ---@diagnostic disable-line : invisible
     if _accessor then
-        _runAccessorGeneral(_accessor, _type, "set", value)
+        _LUVA.OOP.RunAccessorGeneral(_accessor, _type, "set", value)
         return
     end
 
-    _undefinedField(index)
+    _LUVA.OOP.UndefinedField(index)
 end
 
 
@@ -185,17 +185,9 @@ _LUVA.OOP.Metatables.InstanceClass = {
 ---@return Luva.StaticType
 ---@nodiscard
 function _LUVA.OOP.CreateStaticType(builder)
-
     local resultType = _LUVA.OOP.CreateTypeBase("StaticClass", builder)
-
-    ---@type Luva.StaticType
-    local resultType = {
-        __Kinds = { "static_class" },
-        __StaticFields = { },
-        __StaticAccessors = { }
-    }
-
-    setmetatable(resultType, _LUVA.OOP.Metatables.StaticClass)
+    ---@cast resultType Luva.StaticType
+    table.insert(resultType.__Kinds, "static_class")    ---@diagnostic disable-line : invisible
 
     return resultType
 end
@@ -210,11 +202,7 @@ end
 -- 3. User-defined (__Metatable._index / __Metatable._newindex)
 
 
-local ERR_UNDEFINED_FIELD = "Tried to access undefined field"
-local ERR_ASSIGNED_NIL = "Tried to assign nil (remove property). Use \"maybe(-type-)\" instead. If the error persists, ensure that you have imported \"maybe\" correctly."
-local ERR_TRIED_MODIFY_CONSTANT= "Tried to modify a constant or read-only value"
 local ERR_TRIED_MODIFY_METHOD = "Tried to modify a method (which is read-only)"
-local ERR_NO_GET_OR_SET = "This accessor doesn't have a defined get or set method (it's read-only or write only)"
 local ERR_TEMPLATE_NOT_ENOUGH_TYPES = "Provided types count didn't match the required by the template/generic"
 
 
@@ -246,48 +234,12 @@ end
 
 ---@alias Luva.Lang.TypesMetatableNames "TemplateClass"|"StaticClass"|"InstanceClass"
 
-local ERR_TRIED_TO_CALL_OBJECT = "Tried to call object. Override the operator in it's type or ensure that you have used multi-setter correctly"
-
-
----@param _field Luva.Lang.Field
----@param value any
-local function _checkIsGetLegal(_field, value)
-    if value == nil and (_field.IsReadOnly or not _field.IsNilable) then
-        error ("Tried refering to an not-initialised non-nilable field", 3)
-    end
-end
-
----@param _accessor Luva.Lang.Accessor
----@param obj table
----@param accName "get"|"set"
----@param value any
-local function _runAccessorGeneral(_accessor, obj, accName, value)
-    if not _accessor[accName] then
-        error (ERR_NO_GET_OR_SET)
-    end
-
-    return _accessor[accName](obj, value)
-end
-
----@param index any
-local function _undefinedField(index)
-    error (ERR_UNDEFINED_FIELD .. ": " .. tostring(index), 3)
-end
 
 
 
----@param isValueNil boolean
----@param _field Luva.Lang.Field
----@param value any
-local function _secureFieldSet(isValueNil, _field, value)
-    if isValueNil and not _field.IsNilable then
-        error (ERR_ASSIGNED_NIL)
-    elseif _field.IsReadOnly and _field.Value ~= nil then
-        error (ERR_TRIED_MODIFY_CONSTANT)
-    end
 
-    _LUVA.AssureType(value, _field.Type, 4, _field.IsNilable)
-end
+
+
 
 
 

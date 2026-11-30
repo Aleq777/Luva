@@ -69,6 +69,15 @@ _LUVA.Utils = {
         end)
     end,
 
+    --- Injects all properties from `properties` table by `rawset`
+    ---@param obj table
+    ---@param properties table
+    RawInjectProperties = function (obj, properties)
+        for k, v in pairs(properties) do
+            rawset(obj, k, v)
+        end
+    end,
+
     --- Does table `tab` have `value` (value)?
     ---@param tab table
     ---@param value any
@@ -160,12 +169,12 @@ _LUVA.Utils = {
     ---@param obj Luva.Object
     ---@param func fun(index: string, value: any)
     Entries = function (obj, func)
-        for identifier, _accessor in pairs(obj.__Accessors) do  ---@diagnostic disable-line : invisible
+        for identifier, _accessor in pairs(obj.__Type.__Prototype.__Accessors) do  ---@diagnostic disable-line : invisible
             func(identifier, _accessor.get(obj))
         end
 
-        for identifier, _field in pairs(obj.__Fields) do    ---@diagnostic disable-line : invisible
-            func(identifier, _field.Value)
+        for identifier, _field in pairs(obj.__FieldValues) do    ---@diagnostic disable-line : invisible
+            func(identifier, _field)
         end
     end,
 

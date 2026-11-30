@@ -19,20 +19,14 @@ function _LUVA.OOP.CreateInstance(_class)
     end
 
     ---@type Luva.Object
-    local instance = {
+    local instance = {  ---@diagnostic disable-line : missing-fields
         __Kinds = { "instance" },
         __Type = _class,
         __FieldValues = { },
-
-        Equals = function (self, v)
-            
-        end,
-
-        ToString = function (self)
-            
-        end
     }--[[@as Luva.Object]]
 
     setmetatable(instance, _class.__Prototype.__PrototypeMetatable) ---@diagnostic disable-line : invisible
+
+    return instance
 end
 

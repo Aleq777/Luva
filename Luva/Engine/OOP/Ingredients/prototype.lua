@@ -53,32 +53,6 @@ function _LUVA._SetupPrototype(resultClass, prototypeBuilder)
 
                 return result
             end),
-
-            Extends = _LUVA._ParseMethod(function (self, t)
-                -- All Luva Objects do inherit Luva.Object
-                if t == Luva.Object then
-                    return true
-                end
-
-                ---@type Luva.Type
-                local temp = self.__Type.__Extends  ---@diagnostic disable-line : invisible
-
-                while temp ~= Luva.Object do
-                    if temp == t then -- found - the type is inheriting `t`
-                        return true
-                    end
-
-                    -- dig deeper
-                    temp = temp.__Extends   ---@diagnostic disable-line : invisible
-                end
-
-                -- At Luva.Object, there is nothing to dig deeper
-                return false
-            end),
-
-            Implements = _LUVA._ParseMethod(function (self, i)
-                
-            end)
         },
         __Accessors = { },
     } --[[@as Luva.Lang.ClassPrototype]])

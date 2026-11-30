@@ -45,7 +45,24 @@ Luva.Type = {
     ---@return boolean
     ---@nodiscard
     Extends = function (_type, fromType)
-        
+        if fromType == Luva.Object then
+            return true
+        end
+
+        ---@type Luva.Type
+        local temp = _type.__Extends  ---@diagnostic disable-line : invisible
+
+        while temp ~= Luva.Object do
+            if temp == fromType then -- found - the type is inheriting `t`
+                return true
+            end
+
+            -- dig deeper
+            temp = temp.__Extends   ---@diagnostic disable-line : invisible
+        end
+
+        -- At Luva.Object, there is nothing to dig deeper
+        return false
     end,
 
     -- --- Checks, if provided `_type` implements all `_interfaces`
@@ -57,7 +74,6 @@ Luva.Type = {
         
     -- end,
 }
-
 
 
 
@@ -74,15 +90,15 @@ local function _secureGetFromInstance(obj, index)
     if _field then
         local v = obj.__FieldValues[index]  ---@diagnostic disable-line : invisible
 
-        _checkIsGetLegal(_field, v)
+        _LUVA.OOP.CheckIsGetLegal(_field, v)
 
         return v
     end
 
     ---@type Luva.Lang.Accessor
-    local acc = proto.__Accessors[index]
-    if acc then
-        return acc.get(obj)
+    local _accessor = proto.__Accessors[index]
+    if _accessor then
+        return _LUVA.OOP.RunAccessorGeneral(_accessor, obj, "get")
     end
 
     -- operator []
@@ -92,7 +108,7 @@ local function _secureGetFromInstance(obj, index)
         return userDef(obj, index)
     end
 
-    _undefinedField(index)
+    _LUVA.OOP.UndefinedField(index)
 end
 
 
@@ -101,93 +117,94 @@ end
 ---@param value any
 local function _secureSetInInstance(obj, index, value)
     local isValueNil = value == nil
+    local proto = obj.__Type.__Prototype    ---@diagnostic disable-line : invisible
 
-    local _field = obj.__Type.__Prototype.__Fields[index]   ---@diagnostic disable-line : invisible
+    local _field = proto.__Fields[index]
     if _field then
-        _secureFieldSet(isValueNil, _field, value)
+        _LUVA.OOP.SecureFieldSet(isValueNil, _field, value)
 
         obj.__FieldValues[index] = value    ---@diagnostic disable-line : invisible
         return
     end
 
-    local _accessor = obj.__Type.__Prototype.__Accessors  ---@diagnostic disable-line : invisible
+    local _accessor = proto.__Accessors[index]
     if _accessor then
-        _runAccessorGeneral(_accessor, obj, "set", value)
+        _LUVA.OOP.RunAccessorGeneral(_accessor, obj, "set", value)
         return
     end
 
     ---@type function operator []
-    local userDef = getmetatable (obj)._index
+    local userDef = getmetatable (obj).__newindex
     if userDef then
         userDef(index, value)
         return
     end
 
-    _undefinedField(index)
+    _LUVA.OOP.UndefinedField(index)
+end
+
+---@param self Luva.Object
+---@return string
+---@nodiscard
+local function _tostring(self)
+    return self:ToString()
 end
 
 
-_LUVA.OOP.InstanceBase = {
-    ---@param self Luva.Object
-    ---@param index Luva.Dynamic
-    ---@return any
-    __index = function (self, index)
-        return _secureGetFromInstance(self, index)
-    end,
 
-    ---@param self Luva.Object
-    ---@param index Luva.Dynamic
-    ---@param value any
-    __newindex = function (self, index, value)
-        _secureSetInInstance(self, index, value)
-    end,
 
-    ---@param self Luva.Object
-    ---@return string
-    ---@nodiscard
-    __tostring = function (self)
-        return self:ToString()
-    end,
+local ERR_TRIED_TO_CALL_OBJECT = "Tried to call object. Override the operator in it's type or ensure that you have used multi-setter correctly"
 
-    ---@param self Luva.Object
-    ---@param ... table|any[]
-    ---@return Luva.Object|any ...
-    __call = function (self, ...)
-        local userDefined = getmetatable (self)._call   ---@diagnostic disable-line : invisible
-        ---@cast userDefined function|nil
-        if userDefined then
-            return userDefined(self, ...)
-        end
-
-        -- mutli-setter with self-return
-        local argCount = select ("#", ...)
-        local argFirst = select (1, ...)
-        if argCount ~= 1 or type (argFirst) ~= "table" then
-            error (ERR_TRIED_TO_CALL_OBJECT, 3)
-        end
-
-        local fields = self.__Type.__Prototype.__Fields   ---@diagnostic disable-line : invisible
-        for fieldName, fieldContent in pairs(argFirst) do
-            local f = fields[fieldName]
-            if f then
-                -- assure type only for fields, because accessors don't have auto-type-checks
-                _LUVA.AssureType(fieldContent, f.Type, 3, fieldName)
-            end
-
-            self[fieldName] = fieldContent
-        end
-
-        return self
-    end,
-
-    ---@version >5.1 On version 5.1, it just won't work
-    ---@param self Luva.Object
-    __gc = function (self)
-        local destr = self.__Type.__Destructor  ---@diagnostic disable-line : invisible
-        if destr then
-            destr(self)
-        end
+---@param self Luva.Object
+---@param ... table|any[]
+---@return Luva.Object|any ...
+local function _multiSetter(self, ...)
+    local userDefined = getmetatable (self)._call   ---@diagnostic disable-line : invisible
+    ---@cast userDefined function|nil
+    if userDefined then
+        return userDefined(self, ...)
     end
+
+    -- mutli-setter with self-return
+    local argCount = select ("#", ...)
+    local argFirst = select (1, ...)
+    if argCount ~= 1 or type (argFirst) ~= "table" then
+        error (ERR_TRIED_TO_CALL_OBJECT, 3)
+    end
+
+    local fields = self.__Type.__Prototype.__Fields   ---@diagnostic disable-line : invisible
+    for fieldName, fieldContent in pairs(argFirst) do
+        local f = fields[fieldName]
+        if f then
+            -- assure type only for fields, because accessors don't have auto-type-checks
+            _LUVA.AssureType(fieldContent, f.Type, 3, fieldName)
+        end
+
+        self[fieldName] = fieldContent
+    end
+
+    return self
+end
+
+
+---@version >5.1 On version 5.1, it just won't work
+---@param self Luva.Object
+local function _gc(self)
+    local destr = self.__Type.__Destructor  ---@diagnostic disable-line : invisible
+
+    if destr then
+        destr(self)
+    end
+end
+
+
+
+_LUVA.OOP.Metatables.InstanceBase = {
+    __index = _secureGetFromInstance,
+    __newindex = _secureSetInInstance,
+    __tostring = _tostring,
+    __call = _multiSetter,
+    __gc = _gc
 }
 
 
@@ -198,8 +215,9 @@ _LUVA.OOP.InstanceBase = {
 ---@nodiscard
 function _LUVA.OOP.CreateType(kind, classBuilder)
     local resultClass = _LUVA.OOP.CreateTypeBase("InstanceClass", classBuilder)
-    _LUVA.Utils.SafeInjectRef(resultClass.__Kinds, { "luva_type", kind })
-    _LUVA.Utils.SafeInjectRef(resultClass, {
+    ---@cast resultClass Luva.Type
+    _LUVA.Utils.SafeInjectRef(resultClass.__Kinds, { "luva_type", kind })   ---@diagnostic disable-line : invisible
+    _LUVA.Utils.RawInjectProperties(resultClass, {
         __Prototype = { },
         __Constructors = { },
         __Destructor = function (self) end,
