@@ -1,0 +1,209 @@
+
+
+
+do
+    ---@alias Luva.Lang.SafePseudoMetaNames # for user to use
+    ---| "__add"
+    ---| "__sub"
+    ---| "__mul"
+    ---| "__div"
+    ---| "__unm"
+    ---| "__mod"
+    ---| "__pow"
+    ---| "__eq"
+    ---| "__lt"
+    ---| "__le"
+    ---| "__concat"
+    ---| "__len"
+    ---| "__index" user defined
+    ---| "__newindex" user defined
+    ---| "__call" user defined
+
+    ---@class Luva.Lang.PseudoMetatable : metatable
+    ---@field public _index nil|fun(self: table, index: any): any
+    ---@field public _newindex nil|fun(self: table, index: any, value: any)
+    ---@field public _call nil|fun(self: table, ...: any[]): any, ...
+    local __pseudo
+end
+
+
+---@class Luva.Type : Luva.StaticType
+---@field private __Prototype Luva.Lang.ClassPrototype
+---@field private __Constructors Luva.Lang.ClassConstructors
+---@field private __Destructor fun(self: Luva.Object)
+---@field private __Conversions table<Luva.MixedType, fun(instance: Luva.Object): any>
+---@field private __Extends Luva.Type
+---@operator call(): Luva.Object
+---@operator call(...): Luva.Object
+-- ---@field private __GenericTypes table<Luva.Lang.Identifier, Luva.MixedType>|nil
+-- ---@field private __TemplateClass Luva.Lang.TemplateClass|nil
+-- ---@field private __Implements nil|Luva.Interface[]
+Luva.Type = {
+    --- Checks, if provided `_type` extends `fromType` at any level, excluding Luva.Object
+    ---@param _type Luva.Type
+    ---@param fromType Luva.Type
+    ---@return boolean
+    ---@nodiscard
+    Extends = function (_type, fromType)
+        
+    end,
+
+    -- --- Checks, if provided `_type` implements all `_interfaces`
+    -- ---@param _type Luva.Type
+    -- ---@param _interfaces Luva.Interface[]
+    -- ---@return boolean
+    -- ---@nodiscard
+    -- Implements = function (_type, _interfaces)
+        
+    -- end,
+}
+
+
+
+
+---@param obj Luva.Object
+---@param index Luva.Dynamic
+---@return any
+---@nodiscard
+local function _secureGetFromInstance(obj, index)
+    ---@type Luva.Lang.ClassPrototype
+    local proto = obj.__Type.__Prototype    ---@diagnostic disable-line : invisible
+
+    ---@type Luva.Lang.Field
+    local _field = proto.__Fields[index]
+    if _field then
+        local v = obj.__FieldValues[index]  ---@diagnostic disable-line : invisible
+
+        _checkIsGetLegal(_field, v)
+
+        return v
+    end
+
+    ---@type Luva.Lang.Accessor
+    local acc = proto.__Accessors[index]
+    if acc then
+        return acc.get(obj)
+    end
+
+    -- operator []
+    ---@type function
+    local userDef = getmetatable (obj)._index
+    if userDef then
+        return userDef(obj, index)
+    end
+
+    _undefinedField(index)
+end
+
+
+---@param obj Luva.Object
+---@param index Luva.Dynamic
+---@param value any
+local function _secureSetInInstance(obj, index, value)
+    local isValueNil = value == nil
+
+    local _field = obj.__Type.__Prototype.__Fields[index]   ---@diagnostic disable-line : invisible
+    if _field then
+        _secureFieldSet(isValueNil, _field, value)
+
+        obj.__FieldValues[index] = value    ---@diagnostic disable-line : invisible
+        return
+    end
+
+    local _accessor = obj.__Type.__Prototype.__Accessors  ---@diagnostic disable-line : invisible
+    if _accessor then
+        _runAccessorGeneral(_accessor, obj, "set", value)
+        return
+    end
+
+    ---@type function operator []
+    local userDef = getmetatable (obj)._index
+    if userDef then
+        userDef(index, value)
+        return
+    end
+
+    _undefinedField(index)
+end
+
+
+_LUVA.OOP.InstanceBase = {
+    ---@param self Luva.Object
+    ---@param index Luva.Dynamic
+    ---@return any
+    __index = function (self, index)
+        return _secureGetFromInstance(self, index)
+    end,
+
+    ---@param self Luva.Object
+    ---@param index Luva.Dynamic
+    ---@param value any
+    __newindex = function (self, index, value)
+        _secureSetInInstance(self, index, value)
+    end,
+
+    ---@param self Luva.Object
+    ---@return string
+    ---@nodiscard
+    __tostring = function (self)
+        return self:ToString()
+    end,
+
+    ---@param self Luva.Object
+    ---@param ... table|any[]
+    ---@return Luva.Object|any ...
+    __call = function (self, ...)
+        local userDefined = getmetatable (self)._call   ---@diagnostic disable-line : invisible
+        ---@cast userDefined function|nil
+        if userDefined then
+            return userDefined(self, ...)
+        end
+
+        -- mutli-setter with self-return
+        local argCount = select ("#", ...)
+        local argFirst = select (1, ...)
+        if argCount ~= 1 or type (argFirst) ~= "table" then
+            error (ERR_TRIED_TO_CALL_OBJECT, 3)
+        end
+
+        local fields = self.__Type.__Prototype.__Fields   ---@diagnostic disable-line : invisible
+        for fieldName, fieldContent in pairs(argFirst) do
+            local f = fields[fieldName]
+            if f then
+                -- assure type only for fields, because accessors don't have auto-type-checks
+                _LUVA.AssureType(fieldContent, f.Type, 3, fieldName)
+            end
+
+            self[fieldName] = fieldContent
+        end
+
+        return self
+    end,
+
+    ---@version >5.1 On version 5.1, it just won't work
+    ---@param self Luva.Object
+    __gc = function (self)
+        local destr = self.__Type.__Destructor  ---@diagnostic disable-line : invisible
+        if destr then
+            destr(self)
+        end
+    end
+}
+
+
+--- Modifies a static class to become an instance class
+---@param _class Luva.StaticType becomes `Luva.Type`
+---@param kind "class"|"struct"|"record"|"interface"|"singleton"
+function _LUVA.OOP.ParseToType(_class, kind)
+    setmetatable(_class, nil)
+    setmetatable(_class, _LUVA.OOP.Metatables.InstanceClass)
+    _class.__Kinds = { "luva_type", kind }  ---@diagnostic disable-line : invisible
+
+    _LUVA.Utils.SafeInjectRef(_class, { ---@diagnostic disable-line : missing-fields
+        __Prototype = { },
+        __Constructors = { },
+        __Destructor = function (self) end,
+        __Conversions = { },
+        __Extends = Luva.Object,
+    }--[[@as Luva.Type]])
+end
