@@ -17,7 +17,7 @@
 
 | Branch | Version | Support |
 | --- | --- | :---: |
-| Official | 0.0-beta-1.4.X | TEMP |
+| Official | 0.0-beta-1.5.X | TEMP |
 
 ### Lua versions
 
