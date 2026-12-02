@@ -2,7 +2,7 @@
 _LUVA.OOP = { }
 
 --- Fills the class/prototype with fields and accessors
----@overload fun()
+---@overload fun(prototype: Luva.Lang.ClassPrototype, builder: table<Luva.Lang.Identifier, any>)
 ---@param _type Luva.StaticType
 ---@param builder table<Luva.Lang.Identifier, any>
 function _LUVA.OOP.FieldsFill(_type, builder)
@@ -47,10 +47,11 @@ local ERR_TRIED_MODIFY_CONSTANT= "Tried to modify a constant or read-only value"
 ---@param isValueNil boolean
 ---@param _field Luva.Lang.Field
 ---@param value any
-function _LUVA.OOP.SecureFieldSet(isValueNil, _field, value)
+---@param currentValue any
+function _LUVA.OOP.SecureFieldSet(isValueNil, _field, value, currentValue)
     if isValueNil and not _field.IsNilable then
         error (ERR_ASSIGNED_NIL)
-    elseif _field.IsReadOnly and _field.Value ~= nil then
+    elseif _field.IsReadOnly and (currentValue or _field.Value) ~= nil then
         error (ERR_TRIED_MODIFY_CONSTANT)
     end
 
@@ -77,7 +78,7 @@ end
 function _LUVA.OOP.CreateTypeBase(metatableName, builder)
 
     local resultType = {
-        __Kinds = { },
+        __Kinds = { "luva_type" },
         __Fields = { },
         __Accessors = { }
     }

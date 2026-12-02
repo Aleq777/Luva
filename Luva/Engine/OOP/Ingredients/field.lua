@@ -20,9 +20,21 @@ end
 ---@return Luva.Lang.Field<Luva.Dynamic>
 ---@nodiscard
 field = function (_type)
+    if kindof (_type, "field") then
+        error ("Tried to redefine a field with field (???)")
+    end
+
     return _LUVA._ParseGeneralProp(_type)
 end
 
+---@alias Luva.Lang.FieldOneSetter table<"IsByRef"|"IsNilable"|"IsReadonly", true>
+
+--- Makes a modification possible
+---@param _field Luva.Lang.Field
+---@param setter Luva.Lang.FieldOneSetter
+_LUVA._ModifyProp = function (_field, setter)
+    _LUVA.Utils.SafeInjectRef(_field, setter)
+end
 
 --- Generates a general prop
 ---@param _type Luva.MixedType

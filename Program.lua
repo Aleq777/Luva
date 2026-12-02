@@ -23,6 +23,7 @@ import "Luva.Engine.OOP.class"
 import "Luva.Engine.OOP.LuvaStaticType"
 import "Luva.Engine.OOP.LuvaType"
 import "Luva.Engine.OOP.LuvaTemplateType"
+import "Luva.Engine.OOP.Object"
 
 import "Luva.Engine._Kind"
 import "Luva.Engine._Utils"

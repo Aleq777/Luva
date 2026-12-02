@@ -15,9 +15,9 @@ do
     ---| "__le"
     ---| "__concat"
     ---| "__len"
-    ---| "__index" user defined
-    ---| "__newindex" user defined
-    ---| "__call" user defined
+    ---| "_index" user defined
+    ---| "_newindex" user defined
+    ---| "_call" user defined
 
     ---@class Luva.Lang.PseudoMetatable : metatable
     ---@field public _index nil|fun(self: table, index: any): any
@@ -121,7 +121,7 @@ local function _secureSetInInstance(obj, index, value)
 
     local _field = proto.__Fields[index]
     if _field then
-        _LUVA.OOP.SecureFieldSet(isValueNil, _field, value)
+        _LUVA.OOP.SecureFieldSet(isValueNil, _field, value, obj.__FieldValues[index])   ---@diagnostic disable-line : invisible
 
         obj.__FieldValues[index] = value    ---@diagnostic disable-line : invisible
         return
@@ -207,6 +207,13 @@ _LUVA.OOP.Metatables.InstanceBase = {
     __gc = _gc
 }
 
+local function _baseToString(self)
+    return "Luva.Object"
+end
+
+local function _baseEquals(self, v)
+    return _LUVA.Utils.IsSameByValue(self, v, false)
+end
 
 --- Creates an instance type
 ---@param kind "class"|"struct"|"record"|"interface"|"singleton"
@@ -216,9 +223,25 @@ _LUVA.OOP.Metatables.InstanceBase = {
 function _LUVA.OOP.CreateType(kind, classBuilder)
     local resultClass = _LUVA.OOP.CreateTypeBase("InstanceClass", classBuilder)
     ---@cast resultClass Luva.Type
-    _LUVA.Utils.SafeInjectRef(resultClass.__Kinds, { "luva_type", kind })   ---@diagnostic disable-line : invisible
+    table.insert(resultClass.__Kinds, kind) ---@diagnostic disable-line : invisible
     _LUVA.Utils.RawInjectProperties(resultClass, {
-        __Prototype = { },
+        __Prototype = {
+            __PrototypeMetatable = _LUVA.Utils.Copy(_LUVA.OOP.Metatables.InstanceBase),
+            __Fields = {
+                ToString = {
+                    Type = "function",
+                    __Kinds = { "field" },
+                    Value = _baseToString,
+                } --[[@as Luva.Lang.Field]],
+
+                Equals = {
+                    Type = "function",
+                    __Kinds = { "field" },
+                    Value = _baseEquals,
+                }--[[@as Luva.Lang.Field]]
+            },
+            __Accessors = { }
+        }--[[@as Luva.Lang.ClassPrototype]],
         __Constructors = { },
         __Destructor = function (self) end,
         __Conversions = { },
@@ -226,7 +249,8 @@ function _LUVA.OOP.CreateType(kind, classBuilder)
     })
     ---@cast resultClass Luva.Type
     
-    _LUVA._SetupPrototype(resultClass, classBuilder.prototype)
+    _LUVA._SetupPrototype(resultClass.__Prototype, classBuilder.prototype)  ---@diagnostic disable-line : invisible
+
 
     _LUVA._SetupConstructorBase(resultClass)
 

@@ -1,14 +1,30 @@
 
 
 Human = class {
-    static = {
-        Count = 10
-    }
+    prototype = {
+        Name = readonly "string",
+    },
+    ["string"] = function (self)
+        return self.Name
+    end
 }
+
+local x = Human()
+
+x.Name = "etsadgdgs"
+
+
+
+print(as(x, "string"))
+
+-- x.Name = nil
+-- -- x.Name = "s"
+-- print(x.Name)
+-- x:Greet()
 
 -- Human.Count = 15
 
-print(Human.Count)
+-- print(Human.Count)
 
 --[[
 Human = class {
